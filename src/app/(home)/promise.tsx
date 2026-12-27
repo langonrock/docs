@@ -41,15 +41,16 @@ export function CommitPromise() {
 
             <p className="lr-prose mt-5">
               A reader pins the revision it opened, so a search ranks and fetches against one state
-              even while a commit lands beside it. Writers wait for each other on a kernel lock, and
-              a writer that loses the race is refused rather than merged.
+              even while a commit lands beside it. Writers wait for each other on a kernel lock.
+              Edits to different documents all commit, and a writer whose document changed in the
+              meantime is refused.
             </p>
 
             <p className="lr-prose mt-5">
               It is a local engine for documents. There is no SQL or query language, no replication,
               no transaction across tenants and no promise on a network filesystem. Crash recovery
               was tested by killing processes, not by cutting power, and the test suite passes on
-              macOS and Linux but not yet on Windows. Every commit writes a complete snapshot, so
+              macOS, Linux and Windows. Every commit writes a complete snapshot, so
               each revision kept adds disk until collection prunes it.
             </p>
 
