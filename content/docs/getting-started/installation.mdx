@@ -27,8 +27,8 @@ take `langonrock-windows-x64.exe` or `langonrock-windows-arm64.exe` from the rel
 ## What a release contains
 
 Six binaries, `langonrock-darwin-arm64`, `langonrock-darwin-x64`, `langonrock-linux-x64`,
-`langonrock-linux-arm64`, `langonrock-windows-x64.exe` and `langonrock-windows-arm64.exe`, and a
-`SHA256SUMS` covering them.
+`langonrock-linux-arm64`, `langonrock-windows-x64.exe` and `langonrock-windows-arm64.exe`, the two
+packages for [use as a dependency](#as-a-dependency), and a `SHA256SUMS` covering all of them.
 
 Each binary is built on a runner of its own operating system and architecture, because the engine's
 native adapter is compiled there; nothing is cross-compiled. Before it is published, the binary
@@ -66,15 +66,30 @@ server, plus the development toolchain. The `bin` entry points straight at `src/
 
 ### As a dependency
 
-A project that depends on the `langonrock` package builds the adapter from its own checkout:
+The packages are not on npm yet. Every release carries them as files, and npm and Bun install a
+package from its URL.
+
+To talk to a running server from Node, Deno, Electron, Tauri or the browser, take the client. It has
+no dependencies and needs neither Bun nor a compiler:
+
+```sh
+npm install https://github.com/langonrock/langonrock/releases/download/v0.3.1/langonrock-client-0.3.1.tgz
+```
+
+To open a store inside a Bun application, take the engine:
+
+```sh
+bun add https://github.com/langonrock/langonrock/releases/download/v0.3.1/langonrock-0.3.1.tgz
+```
+
+It holds the compiled adapter for the six platforms above, so it needs no compiler either. On any
+other platform, build the adapter once with a C compiler:
 
 ```sh
 bun node_modules/langonrock/scripts/build-native.ts
 ```
 
-Installing the package does not build anything, so an application that only imports
-`langonrock/client`, the fetch-only client for Node, Deno, Electron, Tauri and the browser, installs
-without Bun or a compiler. See [Library](/docs/guides/library).
+`langonrock` also exports the client, as `langonrock/client`. See [Library](/docs/guides/library).
 
 ## Building a binary
 
@@ -143,4 +158,5 @@ ESLint uses type-aware rules, unhandled promises included. Knip fails the check 
 dependency errors and unresolved imports, and only warns about unused exports and types. A change to
 packaging has its own checks: `bun scripts/package-smoke.ts` drives the built binary,
 `bun scripts/source-smoke.ts` installs and builds the package from source, and
-`bun scripts/client-smoke.ts` uses the installed client from plain Node.
+`bun scripts/npm-smoke.ts` installs both npm packages, uses the client from plain Node and opens a
+store without a compiler.

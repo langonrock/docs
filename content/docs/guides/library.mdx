@@ -282,6 +282,10 @@ const before = await knowledge.readSource('sales', 'tables/orders.md');
 await knowledge.writeSource('sales', 'tables/orders.md', edited, before?.hash);
 ```
 
+If that is all you need, install `langonrock-client` and import `connect` from there. It is the same
+client with nothing behind it. [Installation](/docs/getting-started/installation#as-a-dependency) has
+the commands.
+
 It runs on Node, Deno, Electron, Tauri and the browser, and CI asserts the Node half rather than
 trusting it. It installs the package into an empty project, type-checks a small program against it,
 and runs that program with plain `node` over HTTP and over a unix socket. What the package ships for
