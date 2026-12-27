@@ -37,26 +37,26 @@ The C adapter supplies the operating-system half of that:
 
 ## How each failure surfaces
 
-| Failure                                   | Library                                    | HTTP                                            |
-| ----------------------------------------- | ------------------------------------------ | ----------------------------------------------- |
-| A precondition no longer holds            | `ConflictError`, `code: "CONFLICT"`        | 409 JSON; 412 on single-document `PUT`/`DELETE` |
-| The tenant has not been migrated          | `code: "LEGACY_TENANT"`                    | 409 JSON                                        |
-| The tenant has no database yet            | `tenant has no source directory or native database; …` | 409, plain text                     |
-| Another writer held the lock for 5 s      | `database busy: another process holds the lock` | 404, plain text                             |
-| The outcome after replacing `HEAD` is unknown | `IndeterminateCommitError`, `code: "INDETERMINATE_COMMIT"`, `revision` | 503 JSON with `revision`  |
-| Stored data fails its checks              | an `Error` starting `database corruption:` | 404, plain text                                 |
-| The request is malformed                  | an `Error` naming the problem              | 400, plain text                                 |
+| Failure                                       | `code`                 | HTTP                                       |
+| --------------------------------------------- | ---------------------- | ------------------------------------------ |
+| A precondition no longer holds                | `CONFLICT`             | 409; 412 on single-document `PUT`/`DELETE` |
+| The tenant has not been migrated              | `LEGACY_TENANT`        | 409                                        |
+| The tenant has no database yet                | `NO_DATABASE`          | 409                                        |
+| Another process held the lock for 5 s         | `BUSY`                 | 503                                        |
+| The outcome after replacing `HEAD` is unknown | `INDETERMINATE_COMMIT` | 503, with `revision`                       |
+| The request is malformed                      | `INVALID_REQUEST`      | 400                                        |
+| Stored data fails its checks                  | none embedded, `INTERNAL` remote | 500, the cause in the server log |
 
-The command line prints the same messages on stderr and exits 1; MCP returns them as tool errors.
-`ConflictError` and `IndeterminateCommitError` are exported from `langonrock`. The fetch-only client
-in `langonrock/client` throws a plain `Error` that carries the same `code`, and `revision` where
-there is one, copied from the server's JSON body. Branch on `error.code` and the same code works
-against both.
+Every HTTP error body is JSON, `{"code": "…", "message": "…"}`. The library puts the same `code` on
+the error it throws, embedded or remote, so one branch on `error.code` works against both. The
+command line prints the message on stderr and exits 1; MCP returns it as a tool error.
+`ConflictError` and `IndeterminateCommitError` are exported from `langonrock`, and a remote call
+rejects with a `LangonrockError`. [The library page](/docs/guides/library#errors) has every code.
 
-<Callout type="warn" title="Busy and corruption answer 404 over HTTP">
-  The server maps every error it does not classify to a 404 with the message as the body. A lock
-  timeout or a corruption report reaching an HTTP client looks like a missing route until you read
-  the body.
+<Callout title="Corruption is a 500, and the details stay on the server">
+  Embedded, damaged data throws an error that starts `database corruption:`. Over HTTP the caller
+  gets `internal error, see the server log`, because the original message can name a path on the
+  host. The daemon writes the cause to stderr with the route that hit it.
 </Callout>
 
 ### An indeterminate commit
@@ -70,7 +70,8 @@ commit outcome is indeterminate; inspect revision <revision> before retrying
 
 The error carries the revision it was publishing. Read the history: if that revision is current, or
 anywhere in the history, the commit happened and retrying would apply it twice. If it is absent,
-the commit did not happen. Never retry blindly; the engine never retries for you.
+the commit did not happen. Never retry blindly; the engine never retries an indeterminate commit for
+you.
 
 ### An interrupted writer
 

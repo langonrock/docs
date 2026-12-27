@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The read, write and database routes, their ETags, and the error bodies a client can switch on.
+description: The read, write and database routes, their ETags, and the error codes a client can switch on.
 icon: Globe
 ---
 
@@ -151,6 +151,8 @@ Content-Type: application/json;charset=utf-8
 {"code":"CONFLICT","message":"concept already exists: re-read the concept and retry with its new hash"}
 ```
 
+Writers do not need to coordinate. Batches that touch different documents all commit, whichever
+order they arrive in, and only a changed document or a changed `expectedRevision` is refused.
 [Transactions](/docs/database/transactions) covers what each conflict message means and what to
 re-read before retrying.
 
@@ -180,46 +182,47 @@ diagnostics, the same shape `transact` returns. On a tenant that has not been
 [migrated](/docs/database/migration), it recompiles the registered source folder, which is why it
 asks for a write token on both.
 
+## Health check
+
+```
+GET /healthz        {"status":"ok"}
+```
+
+It answers without a token, so a load balancer or a supervisor can probe it, and it says nothing
+about any tenant. A request that does send a token learns whether the token is known: an unknown one
+is a 401. `langonrock ping` and the library's `ping()` use this route.
+
 ## Status codes
 
-| Code | When                                                                                      |
-| ---- | ----------------------------------------------------------------------------------------- |
-| 200  | Fine                                                                                      |
-| 204  | A document write or delete committed, or a bundle was deleted                             |
-| 304  | `If-None-Match` matched the current ETag                                                  |
-| 400  | A malformed body or path, a hash that is not 64 hex characters, a history `limit` outside 1–100, text that is not valid UTF-8 |
-| 401  | Missing or unknown bearer token, or no tenant in the path on a server with no tokens       |
-| 403  | The token does not grant that tenant, or may read but not write                           |
-| 404  | No such route, no such document, no such bundle, and the catch-all below                  |
-| 405  | Wrong method for the route                                                                |
-| 409  | A database conflict, a tenant that is not migrated yet, or a tenant with no data           |
-| 412  | A stale precondition on a single-document write or delete                                 |
-| 413  | A document larger than 1,000,000 bytes                                                    |
-| 428  | A document write or delete with no precondition header                                    |
-| 503  | The commit outcome is indeterminate                                                       |
+A read answers 200. A committed document write or delete, and a deleted bundle, answer 204. A 304
+means `If-None-Match` matched the current ETag.
 
-Most errors carry a plain-text message. The database errors carry JSON with a `code`, so a client
-can tell them apart without parsing prose:
+Every error body is JSON with a `code` and a `message`, so a client can tell errors apart without
+parsing prose. The codes are stable; the messages are not.
 
-| Status | Body                                                          | Meaning                                              |
-| ------ | ------------------------------------------------------------- | ---------------------------------------------------- |
-| 409    | `{"code": "CONFLICT", "message": "…"}`                        | A precondition or `expectedRevision` no longer holds |
-| 409    | `{"code": "LEGACY_TENANT", "message": "…"}`                   | The tenant needs [migration](/docs/database/migration) first |
-| 503    | `{"code": "INDETERMINATE_COMMIT", "message": "…", "revision": "…"}` | The commit may or may not have landed           |
+| Status | `code`                  | When                                                                |
+| ------ | ----------------------- | ------------------------------------------------------------------- |
+| 400    | `INVALID_REQUEST`       | A malformed body or path, a hash that is not 64 hex characters, a history `limit` outside 1–100, text that is not valid UTF-8 |
+| 401    | `UNAUTHENTICATED`       | Missing or unknown bearer token, or no tenant in the path on a server with no tokens |
+| 403    | `FORBIDDEN`             | The token does not grant that tenant, or may read but not write     |
+| 404    | `NOT_FOUND`             | No such route, tenant, bundle or document                           |
+| 405    | `METHOD_NOT_ALLOWED`    | Wrong method for the route                                          |
+| 409    | `CONFLICT`              | A precondition or `expectedRevision` no longer holds                |
+| 409    | `LEGACY_TENANT`         | The tenant needs [migration](/docs/database/migration) first        |
+| 409    | `NO_DATABASE`           | A source or database route on a tenant nothing has been written to  |
+| 409    | `NOT_WRITABLE`          | This server does not accept writes for that tenant                  |
+| 412    | `CONFLICT`              | A stale precondition on a single-document write or delete           |
+| 413    | `TOO_LARGE`             | A document larger than 1,000,000 bytes                              |
+| 428    | `PRECONDITION_REQUIRED` | A document write or delete with no precondition header              |
+| 500    | `INTERNAL`              | The server failed, damaged data included. The cause is in its log   |
+| 503    | `BUSY`                  | Another process held the tenant's lock for 5 seconds                |
+| 503    | `INDETERMINATE_COMMIT`  | The commit may or may not have landed; the body also has `revision` |
 
-A conflict on a single-document `PUT` or `DELETE` comes back as a plain-text 412 instead, since the
-precondition there travels in a header.
+A conflict on a single-document route is a 412 rather than a 409, because the precondition there
+travels in a header. Its `code` is `CONFLICT` on both.
 
-<Callout type="warn" title="503 means look before you retry">
-  An indeterminate commit failed after the point where it may already be durable. The body names
-  the revision. Read `history` and decide from what is there; [Durability](/docs/database/durability)
-  covers the contract.
-</Callout>
-
-<Callout type="warn" title="404 is also the catch-all">
-  Anything thrown that is not one of the errors above becomes a 404 carrying its message. That
-  includes `database busy: another process holds the lock`, which a writer gets after waiting 5
-  seconds for a lock another process holds, and the read of a tenant that has no data, whose message
-  names the file it could not open. A client should read the body instead of switching on the status
-  alone.
+<Callout type="warn" title="A 503 is one of two very different things">
+  `BUSY` wrote nothing, so the same request can be sent again. `INDETERMINATE_COMMIT` failed after the
+  point where it may already be durable, and its body names the revision. Read `history` and decide
+  from what is there; [Durability](/docs/database/durability) covers the contract.
 </Callout>

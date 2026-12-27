@@ -122,8 +122,7 @@ write {bundle: "inbox", path: "idea.md", content: "...", replaces: "968f33390cab
 
 Creating stays one call, because omitting `replaces` is the assertion that the concept is new;
 replacing costs two the first time. The hash lookup runs on any failure rather than on a recognised
-conflict, because the embedded path throws its own message and the remote path throws a 412, and
-matching either string would break the moment one of them was reworded.
+conflict, so no refusal depends on matching a message that could be reworded.
 
 One failure never carries a retry line: an indeterminate commit, where something failed after the
 engine began replacing its `HEAD`, so it cannot say whether the commit landed. The model is told

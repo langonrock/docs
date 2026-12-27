@@ -192,19 +192,49 @@ restore](/docs/database/history) covers paging and retention.
 
 ## Errors
 
-Switch on `code`, never on the message.
+Switch on `code`, never on the message. The codes are the same whether the connection is embedded or
+remote.
 
-| `code`                 | Thrown when                                           | What to do                                          |
-| ---------------------- | ----------------------------------------------------- | --------------------------------------------------- |
-| `CONFLICT`             | A precondition or `expectedRevision` no longer holds  | Re-read the hashes or the revision, then decide     |
-| `LEGACY_TENANT`        | The tenant has not been [migrated](/docs/database/migration) | Migrate it before using transactions or history |
-| `INDETERMINATE_COMMIT` | The commit failed after the point it may be durable   | Read `history`; the error carries `revision`        |
+| `code`                 | Thrown when                                                  | What to do                                             |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
+| `CONFLICT`             | A document or `expectedRevision` changed                     | Re-read the hashes or the revision, then decide        |
+| `BUSY`                 | Another process held the tenant's lock for five seconds      | Nothing was written; try again later                   |
+| `INDETERMINATE_COMMIT` | The commit failed after the point it may be durable          | Read `history`; the error carries `revision`           |
+| `INVALID_REQUEST`      | A name, path, hash or batch is malformed                     | Fix the call                                           |
+| `NOT_FOUND`            | No such tenant or bundle                                     | Check the name                                         |
+| `NO_DATABASE`          | The tenant has no database yet                               | Write to it; the first write creates it                |
+| `LEGACY_TENANT`        | The tenant has not been [migrated](/docs/database/migration) | Migrate it before using transactions or history        |
 
-Embedded, these are classes: `ConflictError` and `IndeterminateCommitError` are exported, and both
-carry `code`. Remote, every failure is a plain `Error` whose message begins
-`langonrock server returned <status>:` followed by the server's body; when that body is JSON,
-`code` and `revision` are copied onto the error. A stale `writeSource` over the network is a 412
-with a plain-text body, so its error has no `code` and only the message tells you what happened.
+`readSource` is the exception to `NOT_FOUND`: a document that does not exist resolves to
+`undefined`.
+
+A remote connection can also fail in ways an embedded one cannot:
+
+| `code`                         | Thrown when                                                              |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `CONNECTION_FAILED`            | Nothing answered at that address                                         |
+| `TIMEOUT`                      | No answer within the connection's timeout. A write may still have committed, so read the document before retrying |
+| `UNAUTHENTICATED`, `FORBIDDEN` | The token is unknown, or does not allow this call                        |
+| `INTERNAL`                     | The server failed. The cause is in its log, not in the message           |
+| `UNSUPPORTED`                  | This runtime cannot reach a unix socket                                  |
+
+Embedded, `ConflictError` and `IndeterminateCommitError` are exported classes. Remote, every one of
+these is a `LangonrockError`, exported from both `langonrock` and `langonrock/client`, with the HTTP
+`status` when there was a response and `revision` when the server named one:
+
+```ts
+import { connect, LangonrockError } from 'langonrock/client';
+
+try {
+  await knowledge.writeSource('sales', 'tables/orders.md', edited, before?.hash);
+} catch (cause) {
+  if (cause instanceof LangonrockError && cause.code === 'CONFLICT') {
+    // someone else saved first: re-read, then merge or discard
+  }
+}
+```
+
+[The HTTP API](/docs/guides/http-api#status-codes) lists the codes with their statuses.
 
 ## Closing
 

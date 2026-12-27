@@ -162,7 +162,7 @@ closing reads already in flight.
 
 `writer.lock` is a kernel lock on a file that is never deleted. The operating system releases it
 when the process holding it dies, and nothing ever reclaims it by age, so a paused writer cannot
-lose it to an impatient one. A writer that cannot get it within five seconds fails with
+lose it to an impatient one. A writer that cannot get it within five seconds fails with `BUSY` and
 `database busy: another process holds the lock`. Never delete either lock file while a store is in
 use.
 
