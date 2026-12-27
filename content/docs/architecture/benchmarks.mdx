@@ -106,8 +106,9 @@ four orders of magnitude more than any read in this table.
 Memory is not in that table. The store keeps one BM25 index in memory per snapshot: 1.1 MB of heap
 at 500 concepts, 8.1 MB at 5,000 and 32 MB at 20,000. A fresh process that opens 20,000 concepts,
 builds the index and searches peaks at 0.36 GB resident. The index build streams the bodies off a
-single read of the snapshot's blob region, and `serve` rebuilds the index right after each sync, so
-the first search after a save does not pay for it.
+single read of the snapshot's blob region. That is the first search of a process; later commits
+[derive their index](/docs/architecture/read-model#a-commit-derives-its-index-from-the-last-one)
+from the one before.
 
 ## Retrieval accuracy
 

@@ -98,11 +98,12 @@ milliseconds.
 
 ## Memory is the real ceiling
 
-The index is rebuilt in memory once per snapshot: 1.1 MB of heap at 500 concepts, 8.1 MB at 5,000
-and 32 MB at 20,000. In the engine benchmarks, a fresh process that opens 20,000 concepts, builds
+One index per open tenant stays in memory: 1.1 MB of heap at 500 concepts, 8.1 MB at 5,000 and 32 MB
+at 20,000. In the engine benchmarks, a fresh process that opens 20,000 concepts, builds
 the index and searches peaks at 0.36 GB resident. A daemon keeps the 16 most recently used tenants
 open with their indexes, which is the number to watch before any of the latencies above.
 
-The build streams the bodies off a single read of the snapshot's blob region. After a folder import
-`serve` rebuilds the index right away, so the first search after a save to the folder does not pay
-for it; after a commit through the API, the first search does.
+A process builds the index once, on its first search of the tenant, streaming the bodies off a single
+read of the snapshot's blob region. Every later commit derives its index from the previous one and
+tokenizes only the documents that changed. When more than a quarter of the documents changed, or the
+date did, it builds a full one again.

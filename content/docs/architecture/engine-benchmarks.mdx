@@ -30,8 +30,8 @@ The released binaries run on Bun 1.4.2, and there the shorter capture fails four
 opening a tenant: 34 to 68 percent slower than the old engine at 500 and 5,000 concepts. Both
 engines open faster on 1.4.2 than on 1.3.12, but the old one gained more.
 
-Linux and Windows execution has not been verified either. Every number on this page comes from one
-Apple M1 Pro with 32 GiB of memory, running macOS.
+Every number on this page comes from one Apple M1 Pro with 32 GiB of memory, running macOS. The test
+suite passes in CI on Linux, macOS and Windows, but nobody has measured performance on the other two.
 
 ## The rule
 
@@ -191,6 +191,37 @@ history preserves complete sources, frontmatter and navigation files included, w
 engine kept compiled snapshots, and the new engine compresses at level 1. Counting the store alone,
 without the original folder, allocated bytes at 20,000 concepts rise from 222.0 MB to 434.2 MB,
 about 96 percent. [Collection](/docs/database/maintenance) is what bounds it.
+
+## Through a connection
+
+The comparison above opens a tenant and builds its index from nothing for every edit, which is what
+a one-off command does. A client of `open(dsn)` or of the daemon keeps its connection, and since
+0.3.0 a commit there derives its index from the previous one and does not lose to another writer.
+
+Median of three alternating pairs of fresh processes, Bun 1.4.5 on an Apple M1 Pro. Before is the
+engine as first merged, commit `937bacd`; after is 0.3.0:
+
+| Metric                                    | Concepts | Before | After |
+| ----------------------------------------- | -------: | -----: | ----: |
+| Write a document, then find it, ms        |      500 |   31.0 |  17.9 |
+| Write a document, then find it, ms        |    5,000 |  196.4 |  51.1 |
+| Write a document, then find it, ms        |   20,000 |  715.7 | 173.4 |
+| Peak memory of the workload, MB           |    5,000 |  462.3 | 260.7 |
+| Peak memory of the workload, MB           |   20,000 |  937.9 | 426.5 |
+| Commits that landed, of 16 at once        |   20,000 |      1 |    16 |
+| Time for those 16, ms                     |   20,000 |  1,820 | 2,179 |
+
+The last two rows belong together. The older engine finished sooner because it refused fifteen of
+the sixteen writes.
+
+Three pairs are not the acceptance protocol, and this does not change the status at the top of the
+page. The first search of a process still builds the whole index.
+
+`--before` takes a checkout of the older commit with its native adapter built:
+
+```sh
+bun bench/connections/run.ts --before <checkout> --size 20000 --pairs 3
+```
 
 ## The MCP schema
 

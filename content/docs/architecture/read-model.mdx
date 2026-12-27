@@ -133,7 +133,7 @@ without the fold a carefully titled concept would retrieve worse than an untitle
 
 ### Scoring
 
-Textbook BM25 with `k1 = 1.2` and `b = 0.75`, over a per-tenant index rebuilt in memory.
+Textbook BM25 with `k1 = 1.2` and `b = 0.75`, over a per-tenant index held in memory.
 
 Tokenizing splits on every non-alphanumeric run, so `order_id` and `order id` produce the same
 tokens and a query written either way matches either form. The query goes through the same
@@ -165,17 +165,31 @@ learn nothing. Expansion is now capped at `k` and ranked by how many hits point 
 
 ### The index is not persisted
 
-Measured build times: 19 ms at 500 concepts, 152 ms at 5,000, 578 ms at 20,000. The build streams
+Measured full build times: 19 ms at 500 concepts, 152 ms at 5,000, 578 ms at 20,000. The build streams
 every body off a single read of the snapshot's blob region and packs postings into typed arrays.
 The index takes 1.1 MB of heap at 500 concepts, 8.1 MB at 5,000 and 32 MB at 20,000, and a fresh
 process that opens 20,000 concepts, builds the index and searches peaks at 0.36 GB resident.
 
-Persisting it would buy a few hundred milliseconds once per snapshot in exchange for a
-serialization format, invalidation logic, and its own collector. It is built in memory and cached
-by snapshot digest instead, which gives a new snapshot a fresh index with no invalidation code to
-get wrong. It is also rebuilt when the date changes, so a `stale` status appears on the day it
-falls due. `serve` rebuilds the index right after each sync, so the first search after a save does
-not pay for it.
+Persisting it would buy a few hundred milliseconds once per process in exchange for a serialization
+format, invalidation logic, and its own collector. It is built in memory and cached by snapshot
+digest instead. It is also rebuilt when the date changes, so a `stale` status appears on the day it
+falls due.
+
+### A commit derives its index from the last one
+
+A full build after every commit was most of the wait between an edit and the search that finds it.
+So a new snapshot takes the previous index, compares the two snapshots' compressed bodies and
+manifest rows, and tokenizes only the documents that differ. Posting lists nobody touched are shared
+between the two indexes, and a list that changes is copied first, so a reader still ranking on the
+older revision sees nothing move.
+
+Scores depend on counts, not on the order documents were added, which makes the result the index a
+full build would have produced, not an approximation of it. The tests hold it to that: after each
+commit of a random sequence of creates, edits, deletes and renames, the derived index must equal a
+fresh one term by term.
+
+Comparing the stored bytes rather than their checksum is deliberate. The checksum is 32 bits, and
+trusting it would let two different bodies pass for one.
 
 Query time is 1.65 ms at 20,000 concepts, including the scan of the top hits' bodies that computes
 `pos`. There was nothing to buy.
