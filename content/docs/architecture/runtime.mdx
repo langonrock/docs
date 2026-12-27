@@ -253,10 +253,10 @@ be tested on its platform will not be tested.**
 ## What CI runs, and what is verified
 
 CI runs on Linux, macOS and Windows for every pull request and every push to `main`. Each runner
-builds the adapter, runs the native smoke check and the test suite, builds the binary, checks that the
-package installs and builds from source, and uses the installed client from plain Node. Static checks run once, on Linux, since they give
-the same answer everywhere, and a suite that hangs fails after 15 minutes instead of holding a
-runner.
+builds the adapter, runs the native smoke check and the test suite, builds the binary, checks that
+the package installs and builds from source, and uses the installed client from plain Node. Static
+checks run once, on Linux, since they give the same answer everywhere, and a suite that hangs fails
+after 15 minutes instead of holding a runner.
 
 The suite passes on all three, and it includes tests that kill a process at the engine's commit,
 import and collection boundaries and check what is left. That establishes what happens after a

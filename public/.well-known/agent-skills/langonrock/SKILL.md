@@ -119,8 +119,8 @@ To undo, read `history`, pick the revision to return to, and call `restore` with
 revision as `expectedRevision`; the first entry of `history` is the current one. Restore publishes
 the old state as a new revision and rewrites nothing.
 
-If an error says the database is busy, nothing was written, so the same call can be sent again. If an
-error says the commit outcome is indeterminate, the change may already be committed. Read
+If an error says the database is busy, nothing was written, so the same call can be sent again. If
+an error says the commit outcome is indeterminate, the change may already be committed. Read
 `history` before retrying, and never retry blindly.
 
 ## Checking for staleness

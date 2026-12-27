@@ -20,6 +20,12 @@ claude mcp add langonrock -- langonrock mcp "okf:///abs/path/to/data?tenant=acme
 Everything after `--` is the command being registered, and the path in the connection string has to
 be absolute. The client starts the process, and its working directory is not yours.
 
+Registering downloads nothing. It only records a command, so the
+[binary](/docs/getting-started/installation) has to be on the machine first. At the start of each
+session the client runs it, asks what it offers and puts the tool definitions in its system prompt.
+A server that fails to start therefore shows up as missing tools and nothing else; `claude mcp list`
+says whether it started.
+
 Any connection string works, so point it at a [running daemon](/docs/guides/running-a-server)
 instead and every agent invocation shares one process with warm indexes rather than paying cold
 start:
@@ -70,6 +76,13 @@ four read tools measure 1,122, `write` adds 412 and `delete` 207, so a session t
 knowledge still pays 1,741. `manifest` and `search` narrow, `get` fetches, `snapshot` invalidates,
 `write` persists, `delete` retracts. The [agent API](/docs/architecture/agent-api) records what each
 one had to earn.
+
+<Callout title="MCP is not the only way in">
+  An agent that can run shell commands can call the [CLI](/docs/guides/cli) directly, with a line in
+  its instructions saying the command exists. That line costs almost nothing and relies on the model
+  remembering it. The tool definitions cost 1,741 tokens in every session, used or not. Register the
+  server when the agent consults knowledge constantly, and use the CLI when it does so now and then.
+</Callout>
 
 ## The manifest description carries the tenant's own advice
 

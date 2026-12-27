@@ -17,9 +17,9 @@ const passage = await knowledge.get(['pride_3'], { find: 'ten thousand a year' }
 await knowledge.close();
 ```
 
-`open(dsn)` returns the same interface for every [connection
-mode](/docs/guides/connection-modes). Develop embedded, deploy remote, change nothing at the call
-site. Called with nothing, it reads [`LANGONROCK_URL`](/docs/guides/connection-modes#from-the-environment).
+`open(dsn)` returns the same interface for every [connection mode](/docs/guides/connection-modes).
+Develop embedded, deploy remote, change nothing at the call site. Called with nothing, it reads
+[`LANGONROCK_URL`](/docs/guides/connection-modes#from-the-environment).
 
 ## Connection
 
@@ -48,11 +48,12 @@ interface DatabaseConnection extends Connection {
 ```
 
 `open()` and `connect()` both return a `DatabaseConnection`. `ping` resolves when the store answers
-and accepts the token, before any tenant exists, which makes it the call to wait on at startup. `manifest` and `search` return TSV as a
-string, because that is what goes into a prompt. `get` returns a `Map` of slices keyed by id, with
-missing ids simply absent. Every read is a slice, even a whole-document one, so a caller always
-knows how much text exists beyond what it received; the library never truncates unless asked, and
-the 15,000-character default cap lives at the MCP boundary only.
+and accepts the token, before any tenant exists, which makes it the call to wait on at startup.
+`manifest` and `search` return TSV as a string, because that is what goes into a prompt. `get`
+returns a `Map` of slices keyed by id, with missing ids simply absent. Every read is a slice, even a
+whole-document one, so a caller always knows how much text exists beyond what it received; the
+library never truncates unless asked, and the 15,000-character default cap lives at the MCP boundary
+only.
 
 ```ts
 interface GetOptions {
@@ -240,9 +241,9 @@ try {
 
 ## Closing
 
-`close()` ends the connection, and any call after it throws `database connection is closed`, embedded
-or remote. Embedded, it also releases every reader the connection cached. There is no pool to
-configure for a remote one: `fetch` reuses its own connections.
+`close()` ends the connection, and any call after it throws `database connection is closed`,
+embedded or remote. Embedded, it also releases every reader the connection cached. There is no pool
+to configure for a remote one: `fetch` reuses its own connections.
 
 A reader you open directly with `openTenant()` owns a file descriptor. Close it in a `finally`:
 
@@ -285,8 +286,8 @@ It runs on Node, Deno, Electron, Tauri and the browser, and CI asserts the Node 
 trusting it. It installs the package into an empty project, type-checks a small program against it,
 and runs that program with plain `node` over HTTP and over a unix socket. What the package ships for
 this entry point is one JavaScript file and its type declarations, because Node refuses to load
-TypeScript from `node_modules`. Installing the package does not build the native adapter, so an app that only
-imports `langonrock/client` needs neither Bun nor a C compiler.
+TypeScript from `node_modules`. Installing the package does not build the native adapter, so an app
+that only imports `langonrock/client` needs neither Bun nor a C compiler.
 
 A `okf+unix:` string works from this client too, on Bun and on Node 20.16 or newer. Anywhere else it
 throws `UNSUPPORTED` and suggests loopback TCP, since a browser has no socket to reach anyway.

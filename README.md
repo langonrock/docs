@@ -42,7 +42,7 @@ step. The content index is generated when Next.js starts.
 | [Guides](content/docs/guides) | CLI, connection modes, the server, tokens and TLS, MCP, the HTTP API, editing, the library, agent frameworks, large tenants |
 | [Architecture](content/docs/architecture) | What OKF is, where the cost goes, the compiled read model, storage, the agent API, runtime and platforms, benchmarks for the read model and the engine |
 
-The source of truth for all of it is the langonrock repository: its `README.md`, `docs/dbms.md`,
+The source of truth for all of it is the langonrock repository: its `docs/dbms.md`,
 `docs/benchmarks/dbms.md`, `CHANGELOG.md`, the recorded results under `bench/results/`, and the code
 itself, which wins wherever they disagree. Its `DESIGN.md` is a historical record, not the engine's
 contract. When langonrock changes, these pages have to be updated by hand.

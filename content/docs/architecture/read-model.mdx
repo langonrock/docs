@@ -165,10 +165,10 @@ learn nothing. Expansion is now capped at `k` and ranked by how many hits point 
 
 ### The index is not persisted
 
-Measured full build times: 19 ms at 500 concepts, 152 ms at 5,000, 578 ms at 20,000. The build streams
-every body off a single read of the snapshot's blob region and packs postings into typed arrays.
-The index takes 1.1 MB of heap at 500 concepts, 8.1 MB at 5,000 and 32 MB at 20,000, and a fresh
-process that opens 20,000 concepts, builds the index and searches peaks at 0.36 GB resident.
+Measured full build times: 19 ms at 500 concepts, 152 ms at 5,000, 578 ms at 20,000. The build
+streams every body off a single read of the snapshot's blob region and packs postings into typed
+arrays. The index takes 1.1 MB of heap at 500 concepts, 8.1 MB at 5,000 and 32 MB at 20,000, and a
+fresh process that opens 20,000 concepts, builds the index and searches peaks at 0.36 GB resident.
 
 Persisting it would buy a few hundred milliseconds once per process in exchange for a serialization
 format, invalidation logic, and its own collector. It is built in memory and cached by snapshot

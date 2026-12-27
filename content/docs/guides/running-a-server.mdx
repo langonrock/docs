@@ -179,8 +179,8 @@ process that opens 20,000 concepts, builds the index and searches peaks at 0.36 
 
 The first search on a tenant builds its index, 19 ms at 500 concepts and 578 ms at 20,000. After
 that, the index of each commit is derived from the one before it, so an edit costs what it changed:
-over one open connection, writing a document and finding it by search took 173 ms at 20,000 concepts,
-against 716 when every commit rebuilt the index. A folder import does that work right away, and after a commit through the
-API the next search does. A long-lived process is what makes this pay, which is one more reason to
-run the daemon. [Engine benchmarks](/docs/architecture/engine-benchmarks#through-a-connection) has
-the measurement.
+over one open connection, writing a document and finding it by search took 173 ms at 20,000
+concepts, against 716 when every commit rebuilt the index. A folder import does that work right
+away, and after a commit through the API the next search does. A long-lived process is what makes
+this pay, which is one more reason to run the daemon. [Engine
+benchmarks](/docs/architecture/engine-benchmarks#through-a-connection) has the measurement.

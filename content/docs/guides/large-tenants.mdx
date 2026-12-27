@@ -103,7 +103,7 @@ at 20,000. In the engine benchmarks, a fresh process that opens 20,000 concepts,
 the index and searches peaks at 0.36 GB resident. A daemon keeps the 16 most recently used tenants
 open with their indexes, which is the number to watch before any of the latencies above.
 
-A process builds the index once, on its first search of the tenant, streaming the bodies off a single
-read of the snapshot's blob region. Every later commit derives its index from the previous one and
-tokenizes only the documents that changed. When more than a quarter of the documents changed, or the
-date did, it builds a full one again.
+A process builds the index once, on its first search of the tenant, streaming the bodies off a
+single read of the snapshot's blob region. Every later commit derives its index from the previous
+one and tokenizes only the documents that changed. When more than a quarter of the documents
+changed, or the date did, it builds a full one again.

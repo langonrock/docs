@@ -40,8 +40,8 @@ stderr, so a result can always be piped. The database commands print one line of
 
 `import` is accepted although `--help` lists only its older name, `sync`.
 
-`ping`, `query` and `mcp` read `LANGONROCK_URL` when you leave the connection string out. That keeps a
-token out of your shell history and the process list.
+`ping`, `query` and `mcp` read `LANGONROCK_URL` when you leave the connection string out. That keeps
+a token out of your shell history and the process list.
 
 ### compile
 
@@ -269,9 +269,10 @@ langonrock mcp "okf:///abs/path/to/data?tenant=acme"
 langonrock mcp "okf:///abs/path/to/data?tenant=acme" --database-tools
 ```
 
-Speaks MCP over stdio against any connection string, with six tools by default and
-`transact`, `history` and `restore` added by `--database-tools`. The transport owns stdout, so
-diagnostics go to stderr only. When its input ends it answers what it already received and exits. See [MCP server](/docs/guides/mcp).
+Speaks MCP over stdio against any connection string, with six tools by default and `transact`,
+`history` and `restore` added by `--database-tools`. The transport owns stdout, so diagnostics go to
+stderr only. When its input ends it answers what it already received and exits. See [MCP
+server](/docs/guides/mcp).
 
 ### ping
 
@@ -292,8 +293,8 @@ have to exist, so it is the command to wait on before the first write.
 langonrock query [dsn] <verb> [args]
 ```
 
-Without a connection string it uses `LANGONROCK_URL`. One command against any [connection mode](/docs/guides/connection-modes), so a local store and a
-remote server are driven the same way.
+Without a connection string it uses `LANGONROCK_URL`. One command against any [connection
+mode](/docs/guides/connection-modes), so a local store and a remote server are driven the same way.
 
 ### Read verbs
 

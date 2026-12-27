@@ -31,7 +31,8 @@ opening a tenant: 34 to 68 percent slower than the old engine at 500 and 5,000 c
 engines open faster on 1.4.2 than on 1.3.12, but the old one gained more.
 
 Every number on this page comes from one Apple M1 Pro with 32 GiB of memory, running macOS. The test
-suite passes in CI on Linux, macOS and Windows, but nobody has measured performance on the other two.
+suite passes in CI on Linux, macOS and Windows, but nobody has measured performance on the other
+two.
 
 ## The rule
 
@@ -261,3 +262,9 @@ bun bench/operations/report.ts bench/results/dbms/operations.json > bench/result
 The raw captures record the source and native build fingerprints, the machine, the filesystem, the
 runtime and every sample, and a capture whose fingerprints changed during the run is refused rather
 than reported.
+
+The evidence lives in the repository: the [performance
+report](https://github.com/langonrock/langonrock/blob/main/docs/benchmarks/dbms.md), the
+[measurement protocol](https://github.com/langonrock/langonrock/blob/main/bench/dbms/README.md), the
+[captures and their reports](https://github.com/langonrock/langonrock/tree/main/bench/results/dbms),
+and the [verification record](https://github.com/langonrock/langonrock/blob/main/walkthrough.md).

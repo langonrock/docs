@@ -70,10 +70,10 @@ than merely discouraged.
 | `If-Match: "<hash>"` | no              | 412, `concept does not exist`                          |
 | none                 | either          | 428                                                    |
 
-Each 412 body is `{"code": "CONFLICT", "message": "…"}`, and the message ends in `re-read the concept
-and retry with its new hash`. The hash in `If-Match`
-is the full 64-character hex digest from the ETag or the listing; anything shorter is a 400. A
-`DELETE` needs `If-Match`, since deleting has no create case to spend `If-None-Match` on.
+Each 412 body is `{"code": "CONFLICT", "message": "…"}`, and the message ends in `re-read the
+concept and retry with its new hash`. The hash in `If-Match` is the full 64-character hex digest
+from the ETag or the listing; anything shorter is a 400. A `DELETE` needs `If-Match`, since deleting
+has no create case to spend `If-None-Match` on.
 
 A successful write answers 204 with the new hash in the `ETag`, so the client can chain edits
 without re-reading.

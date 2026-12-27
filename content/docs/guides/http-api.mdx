@@ -222,7 +222,7 @@ A conflict on a single-document route is a 412 rather than a 409, because the pr
 travels in a header. Its `code` is `CONFLICT` on both.
 
 <Callout type="warn" title="A 503 is one of two very different things">
-  `BUSY` wrote nothing, so the same request can be sent again. `INDETERMINATE_COMMIT` failed after the
-  point where it may already be durable, and its body names the revision. Read `history` and decide
-  from what is there; [Durability](/docs/database/durability) covers the contract.
+  `BUSY` wrote nothing, so the same request can be sent again. `INDETERMINATE_COMMIT` failed after
+  the point where it may already be durable, and its body names the revision. Read `history` and
+  decide from what is there; [Durability](/docs/database/durability) covers the contract.
 </Callout>
