@@ -42,6 +42,30 @@ indexes, so no agent invocation pays a cold start.
 </Step>
 </Steps>
 
+## Stopping and restarting
+
+`SIGTERM` and `SIGINT` stop the daemon cleanly. It takes no new requests, answers the ones it
+accepted, for up to ten seconds, removes its socket and exits 0:
+
+```
+SIGTERM: finishing open requests, then stopping
+```
+
+A daemon that was killed cannot clean up, so its socket file stays. The next one replaces it, once a
+kernel lock on `<socket>.lock` proves that its owner is gone. It never takes a socket that something
+may still be using:
+
+| Message                                          | What it means                                             |
+| ------------------------------------------------ | --------------------------------------------------------- |
+| `another langonrock daemon already serves …`     | One is running on that socket                             |
+| `cannot listen on …: another program may use it` | A socket or file langonrock cannot prove is its own. If nothing listens there, delete it |
+
+The second one can appear once after an upgrade, because versions before 0.3.0 left their socket
+behind without that record. Leave the `.lock` file where it is.
+
+A supervisor can watch `GET /healthz`, which answers 200 without a token, or run
+[`langonrock ping`](/docs/guides/cli#ping).
+
 ## What the banner counts
 
 The last line reports how many tokens loaded and how many folders the daemon is watching:
@@ -153,6 +177,10 @@ The daemon keeps the 16 most recently used tenants open, each with its BM25 inde
 of heap at 500 concepts, 8.1 MB at 5,000 and 32 MB at 20,000. In the engine benchmarks, a fresh
 process that opens 20,000 concepts, builds the index and searches peaks at 0.36 GB resident.
 
-Each folder import rebuilds the index right away, so the first search after a save to the folder
-does not pay for it. A commit through the API does not warm it: the first search after one builds
-the index, 19 ms at 500 concepts and 578 ms at 20,000.
+The first search on a tenant builds its index, 19 ms at 500 concepts and 578 ms at 20,000. After
+that, the index of each commit is derived from the one before it, so an edit costs what it changed:
+over one open connection, writing a document and finding it by search took 173 ms at 20,000
+concepts, against 716 when every commit rebuilt the index. A folder import does that work right
+away, and after a commit through the API the next search does. A long-lived process is what makes
+this pay, which is one more reason to run the daemon. [Engine
+benchmarks](/docs/architecture/engine-benchmarks#through-a-connection) has the measurement.

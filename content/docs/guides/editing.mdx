@@ -70,9 +70,10 @@ than merely discouraged.
 | `If-Match: "<hash>"` | no              | 412, `concept does not exist`                          |
 | none                 | either          | 428                                                    |
 
-Each 412 message ends in `re-read the concept and retry with its new hash`. The hash in `If-Match`
-is the full 64-character hex digest from the ETag or the listing; anything shorter is a 400. A
-`DELETE` needs `If-Match`, since deleting has no create case to spend `If-None-Match` on.
+Each 412 body is `{"code": "CONFLICT", "message": "…"}`, and the message ends in `re-read the
+concept and retry with its new hash`. The hash in `If-Match` is the full 64-character hex digest
+from the ETag or the listing; anything shorter is a 400. A `DELETE` needs `If-Match`, since deleting
+has no create case to spend `If-None-Match` on.
 
 A successful write answers 204 with the new hash in the `ETag`, so the client can chain edits
 without re-reading.
@@ -124,11 +125,10 @@ Embedded enforces the same rule on purpose. If only the server checked, an edito
 a local path would lose edits the moment it was pointed at a server, which is exactly the bug this
 is meant to prevent.
 
-The refusal does not look the same on both sides, though. Embedded, a stale `writeSource` throws a
-`ConflictError` whose `code` is `CONFLICT`. Remote, it throws an `Error` whose message begins
-`langonrock server returned 412:` followed by the same text, with no `code`, because the 412 body is
-plain text. The routes that answer in JSON, `transact` and `restore`, do carry `code` on the remote
-error, and an indeterminate commit carries `revision` as well.
+The refusal is the same on both sides too. A stale `writeSource` throws an error whose `code` is
+`CONFLICT`, embedded or remote. Only the message differs: over the network it begins
+`langonrock server returned 412:`. Branch on the code. [Errors](/docs/guides/library#errors) has the
+rest of them.
 
 ## The listing tells you which concept a file becomes
 

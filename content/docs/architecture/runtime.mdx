@@ -64,7 +64,8 @@ its process ends.
 `bun:ffi` was the obvious shortcut and was not taken: Bun's documentation marks it experimental and
 recommends Node-API for stable native integration.
 
-The remote client, `langonrock/client`, never loads the adapter. An app that only talks to a
+The remote client, `langonrock/client`, never loads the adapter, and the package ships it as plain
+JavaScript. An app that only talks to a
 server over HTTP installs the package without Bun or a C compiler.
 
 ## One design change Bun forces
@@ -173,8 +174,8 @@ and can retry it on the next run.
 
 POSIX requires a flush of the parent directory after a rename for the rename itself to be durable,
 and the engine does it on macOS and Linux. Windows does not let you open a directory that way. There
-the engine relies on `MoveFileExW` with write-through and on `FlushFileBuffers` instead, and whether
-that holds on Windows filesystems is part of the verification still open.
+the engine relies on `MoveFileExW` with write-through and on `FlushFileBuffers` instead. Killing the
+process is tested on Windows; whether that pair survives a power cut there is not.
 
 ### Filenames
 
@@ -252,18 +253,19 @@ be tested on its platform will not be tested.**
 ## What CI runs, and what is verified
 
 CI runs on Linux, macOS and Windows for every pull request and every push to `main`. Each runner
-builds the adapter, runs the native smoke check and the test suite, builds the binary, and checks
-that the package installs and builds from source. Static checks run once, on Linux, since they give
-the same answer everywhere, and a suite that hangs fails after 15 minutes instead of holding a
-runner.
+builds the adapter, runs the native smoke check and the test suite, builds the binary, checks that
+the package installs and builds from source, and uses the installed client from plain Node. Static
+checks run once, on Linux, since they give the same answer everywhere, and a suite that hangs fails
+after 15 minutes instead of holding a runner.
 
-Running is not the same as verified. The engine's crash behavior has been tested by killing
-processes at its publication, migration and collection boundaries on macOS arm64. That establishes
-what happens after a process crash on that machine, not after a power loss and not on any other
-filesystem, and network filesystems are not supported at all. The test suite passes in CI on macOS
-and Linux and does not pass on Windows yet. Linux and Windows execution of the engine remains an
-open release requirement, and so does performance acceptance; the [engine
-benchmarks](/docs/architecture/engine-benchmarks) say why.
+The suite passes on all three, and it includes tests that kill a process at the engine's commit,
+import and collection boundaries and check what is left. That establishes what happens after a
+process crash on those runners, not after a power loss and not on every filesystem, and network
+filesystems are not supported at all. The other three release targets run only when a tag is built,
+where each binary stores a real bundle and reads it back.
+
+Performance is a separate question. Acceptance is still open, on numbers from one macOS machine; the
+[engine benchmarks](/docs/architecture/engine-benchmarks) say why.
 
 ## References
 

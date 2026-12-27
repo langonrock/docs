@@ -20,6 +20,12 @@ claude mcp add langonrock -- langonrock mcp "okf:///abs/path/to/data?tenant=acme
 Everything after `--` is the command being registered, and the path in the connection string has to
 be absolute. The client starts the process, and its working directory is not yours.
 
+Registering downloads nothing. It only records a command, so the
+[binary](/docs/getting-started/installation) has to be on the machine first. At the start of each
+session the client runs it, asks what it offers and puts the tool definitions in its system prompt.
+A server that fails to start therefore shows up as missing tools and nothing else; `claude mcp list`
+says whether it started.
+
 Any connection string works, so point it at a [running daemon](/docs/guides/running-a-server)
 instead and every agent invocation shares one process with warm indexes rather than paying cold
 start:
@@ -31,6 +37,13 @@ claude mcp add langonrock -s project -- langonrock mcp "okf+unix:///tmp/okf.sock
 `-s project` writes the registration to `.mcp.json` in the repository, so committing it hands the
 same knowledge to everyone who clones. That only works if the connection string resolves on their
 machines too, which in practice means a socket or a server rather than a path.
+
+For a server that needs a token, pass the connection string through the environment, so the token
+stays out of the command and out of the process list:
+
+```sh
+claude mcp add langonrock -e LANGONROCK_URL="langonrock://:$TOKEN@knowledge.example.com/acme" -- langonrock mcp
+```
 
 ## The six tools
 
@@ -63,6 +76,13 @@ four read tools measure 1,122, `write` adds 412 and `delete` 207, so a session t
 knowledge still pays 1,741. `manifest` and `search` narrow, `get` fetches, `snapshot` invalidates,
 `write` persists, `delete` retracts. The [agent API](/docs/architecture/agent-api) records what each
 one had to earn.
+
+<Callout title="MCP is not the only way in">
+  An agent that can run shell commands can call the [CLI](/docs/guides/cli) directly, with a line in
+  its instructions saying the command exists. That line costs almost nothing and relies on the model
+  remembering it. The tool definitions cost 1,741 tokens in every session, used or not. Register the
+  server when the agent consults knowledge constantly, and use the CLI when it does so now and then.
+</Callout>
 
 ## The manifest description carries the tenant's own advice
 
@@ -214,6 +234,9 @@ diagnostics go to stderr:
 ```
 langonrock mcp serving okf:///abs/path/to/data?tenant=acme over stdio
 ```
+
+A token in the connection string is printed as `***`. The server lives as long as its client: when
+its input ends, it answers the requests it already received and exits.
 
 A tool that throws returns its message as an error result rather than killing the connection, so a
 bad tenant or a missing store shows up in the client as a readable failure.

@@ -34,10 +34,14 @@ stderr, so a result can always be piped. The database commands print one line of
 | `gc`             | Remove what retention no longer needs                                |
 | `serve`          | Run the daemon                                                       |
 | `token`          | Mint a token and record its grant                                    |
-| `query <dsn> …`  | Any read, source or database verb over any connection string         |
-| `mcp <dsn>`      | Serve MCP over stdio                                                 |
+| `ping [dsn]`     | Check that a store answers                                           |
+| `query [dsn] …`  | Any read, source or database verb over any connection string         |
+| `mcp [dsn]`      | Serve MCP over stdio                                                 |
 
 `import` is accepted although `--help` lists only its older name, `sync`.
+
+`ping`, `query` and `mcp` read `LANGONROCK_URL` when you leave the connection string out. That keeps
+a token out of your shell history and the process list.
 
 ### compile
 
@@ -240,7 +244,8 @@ langonrock serve --data ./data --host 127.0.0.1 --port 7777
 langonrock serving ./data on /tmp/okf.sock (0 tokens, 0 writable tenants)
 ```
 
-Without `--socket`, `--host` or `--port`, the daemon listens on `<data>/langonrock.sock`. The last
+Without `--socket`, `--host` or `--port`, the daemon listens on `<data>/langonrock.sock`. `SIGTERM`
+and `SIGINT` stop it after the requests it accepted are answered, and it exits 0. The last
 count in the banner is the number of folders it watches from `sources.json`, not the number of
 tenants it will write. The daemon commits writes to any database tenant a request is allowed to
 write: by its token's grant, or, with no tokens at all, by anyone who can reach the socket. See
@@ -264,18 +269,32 @@ langonrock mcp "okf:///abs/path/to/data?tenant=acme"
 langonrock mcp "okf:///abs/path/to/data?tenant=acme" --database-tools
 ```
 
-Speaks MCP over stdio against any connection string, with six tools by default and
-`transact`, `history` and `restore` added by `--database-tools`. The transport owns stdout, so
-diagnostics go to stderr only. See [MCP server](/docs/guides/mcp).
+Speaks MCP over stdio against any connection string, with six tools by default and `transact`,
+`history` and `restore` added by `--database-tools`. The transport owns stdout, so diagnostics go to
+stderr only. When its input ends it answers what it already received and exits. See [MCP
+server](/docs/guides/mcp).
+
+### ping
+
+```sh
+langonrock ping "okf+unix:///tmp/okf.sock?tenant=acme"
+```
+
+```
+okf+unix:///tmp/okf.sock?tenant=acme accepts connections (1.2 ms)
+```
+
+Exits 0 when the store answers and accepts the token, and 1 when it does not. The tenant does not
+have to exist, so it is the command to wait on before the first write.
 
 ## query
 
 ```sh
-langonrock query <dsn> <verb> [args]
+langonrock query [dsn] <verb> [args]
 ```
 
-One command against any [connection mode](/docs/guides/connection-modes), so a local store and a
-remote server are driven the same way.
+Without a connection string it uses `LANGONROCK_URL`. One command against any [connection
+mode](/docs/guides/connection-modes), so a local store and a remote server are driven the same way.
 
 ### Read verbs
 

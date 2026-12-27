@@ -1,6 +1,6 @@
 ---
 title: Library
-description: open(), the DatabaseConnection it returns, its errors, and the Node-compatible client.
+description: open(), the DatabaseConnection it returns, its errors, and the client that runs on Node.
 icon: Code
 ---
 
@@ -17,15 +17,16 @@ const passage = await knowledge.get(['pride_3'], { find: 'ten thousand a year' }
 await knowledge.close();
 ```
 
-`open(dsn)` returns the same interface for every [connection
-mode](/docs/guides/connection-modes). Develop embedded, deploy remote, change nothing at the call
-site.
+`open(dsn)` returns the same interface for every [connection mode](/docs/guides/connection-modes).
+Develop embedded, deploy remote, change nothing at the call site. Called with nothing, it reads
+[`LANGONROCK_URL`](/docs/guides/connection-modes#from-the-environment).
 
 ## Connection
 
 ```ts
 interface Connection {
   readonly transport: Transport;
+  ping: () => Promise<void>;
   snapshot: () => Promise<string>;
   manifest: (bundle?: string) => Promise<string>;
   get: (ids: string[], options?: GetOptions) => Promise<Map<string, ConceptSlice>>;
@@ -46,11 +47,13 @@ interface DatabaseConnection extends Connection {
 }
 ```
 
-`open()` and `connect()` both return a `DatabaseConnection`. `manifest` and `search` return TSV as a
-string, because that is what goes into a prompt. `get` returns a `Map` of slices keyed by id, with
-missing ids simply absent. Every read is a slice, even a whole-document one, so a caller always
-knows how much text exists beyond what it received; the library never truncates unless asked, and
-the 15,000-character default cap lives at the MCP boundary only.
+`open()` and `connect()` both return a `DatabaseConnection`. `ping` resolves when the store answers
+and accepts the token, before any tenant exists, which makes it the call to wait on at startup.
+`manifest` and `search` return TSV as a string, because that is what goes into a prompt. `get`
+returns a `Map` of slices keyed by id, with missing ids simply absent. Every read is a slice, even a
+whole-document one, so a caller always knows how much text exists beyond what it received; the
+library never truncates unless asked, and the 15,000-character default cap lives at the MCP boundary
+only.
 
 ```ts
 interface GetOptions {
@@ -192,25 +195,55 @@ restore](/docs/database/history) covers paging and retention.
 
 ## Errors
 
-Switch on `code`, never on the message.
+Switch on `code`, never on the message. The codes are the same whether the connection is embedded or
+remote.
 
-| `code`                 | Thrown when                                           | What to do                                          |
-| ---------------------- | ----------------------------------------------------- | --------------------------------------------------- |
-| `CONFLICT`             | A precondition or `expectedRevision` no longer holds  | Re-read the hashes or the revision, then decide     |
-| `LEGACY_TENANT`        | The tenant has not been [migrated](/docs/database/migration) | Migrate it before using transactions or history |
-| `INDETERMINATE_COMMIT` | The commit failed after the point it may be durable   | Read `history`; the error carries `revision`        |
+| `code`                 | Thrown when                                                  | What to do                                             |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
+| `CONFLICT`             | A document or `expectedRevision` changed                     | Re-read the hashes or the revision, then decide        |
+| `BUSY`                 | Another process held the tenant's lock for five seconds      | Nothing was written; try again later                   |
+| `INDETERMINATE_COMMIT` | The commit failed after the point it may be durable          | Read `history`; the error carries `revision`           |
+| `INVALID_REQUEST`      | A name, path, hash or batch is malformed                     | Fix the call                                           |
+| `NOT_FOUND`            | No such tenant or bundle                                     | Check the name                                         |
+| `NO_DATABASE`          | The tenant has no database yet                               | Write to it; the first write creates it                |
+| `LEGACY_TENANT`        | The tenant has not been [migrated](/docs/database/migration) | Migrate it before using transactions or history        |
 
-Embedded, these are classes: `ConflictError` and `IndeterminateCommitError` are exported, and both
-carry `code`. Remote, every failure is a plain `Error` whose message begins
-`langonrock server returned <status>:` followed by the server's body; when that body is JSON,
-`code` and `revision` are copied onto the error. A stale `writeSource` over the network is a 412
-with a plain-text body, so its error has no `code` and only the message tells you what happened.
+`readSource` is the exception to `NOT_FOUND`: a document that does not exist resolves to
+`undefined`.
+
+A remote connection can also fail in ways an embedded one cannot:
+
+| `code`                         | Thrown when                                                              |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `CONNECTION_FAILED`            | Nothing answered at that address                                         |
+| `TIMEOUT`                      | No answer within the connection's timeout. A write may still have committed, so read the document before retrying |
+| `UNAUTHENTICATED`, `FORBIDDEN` | The token is unknown, or does not allow this call                        |
+| `INTERNAL`                     | The server failed. The cause is in its log, not in the message           |
+| `UNSUPPORTED`                  | This runtime cannot reach a unix socket                                  |
+
+Embedded, `ConflictError` and `IndeterminateCommitError` are exported classes. Remote, every one of
+these is a `LangonrockError`, exported from both `langonrock` and `langonrock/client`, with the HTTP
+`status` when there was a response and `revision` when the server named one:
+
+```ts
+import { LangonrockError } from 'langonrock/client';
+
+try {
+  await knowledge.writeSource('sales', 'tables/orders.md', edited, before?.hash);
+} catch (cause) {
+  if (cause instanceof LangonrockError && cause.code === 'CONFLICT') {
+    // someone else saved first: re-read, then merge or discard
+  }
+}
+```
+
+[The HTTP API](/docs/guides/http-api#status-codes) lists the codes with their statuses.
 
 ## Closing
 
-On an embedded connection, `close()` releases every reader the connection cached, and any call
-after it throws `database connection is closed`. A remote connection holds no readers, so its
-`close()` does nothing, but calling it costs nothing either.
+`close()` ends the connection, and any call after it throws `database connection is closed`,
+embedded or remote. Embedded, it also releases every reader the connection cached. There is no pool
+to configure for a remote one: `fetch` reuses its own connections.
 
 A reader you open directly with `openTenant()` owns a file descriptor. Close it in a `finally`:
 
@@ -249,14 +282,15 @@ const before = await knowledge.readSource('sales', 'tables/orders.md');
 await knowledge.writeSource('sales', 'tables/orders.md', edited, before?.hash);
 ```
 
-It runs on Node, Deno, Electron, Tauri and the browser, and a test asserts that rather than
-trusting it. The test bundles the entry point for Node and fails on any `Bun.` reference or
-filesystem import. Installing the package does not build the native adapter, so an app that only
-imports `langonrock/client` needs neither Bun nor a C compiler.
+It runs on Node, Deno, Electron, Tauri and the browser, and CI asserts the Node half rather than
+trusting it. It installs the package into an empty project, type-checks a small program against it,
+and runs that program with plain `node` over HTTP and over a unix socket. What the package ships for
+this entry point is one JavaScript file and its type declarations, because Node refuses to load
+TypeScript from `node_modules`. Installing the package does not build the native adapter, so an app
+that only imports `langonrock/client` needs neither Bun nor a C compiler.
 
-A `okf+unix:` string works from this client too, through `fetch`'s `unix` option. That is a Bun and
-Node extension, and a browser ignores it, which is correct since a browser has no socket to reach
-anyway.
+A `okf+unix:` string works from this client too, on Bun and on Node 20.16 or newer. Anywhere else it
+throws `UNSUPPORTED` and suggests loopback TCP, since a browser has no socket to reach anyway.
 
 `connect()` refuses an embedded `okf://` string with an explanation rather than failing silently,
 since it has no filesystem to open.
