@@ -187,9 +187,9 @@ which is why choosing it is left to you. Copy the tenant directory before repair
 
 - **Power loss.** The recovery tests kill processes. They do not cut power, and whether a flush
   survives that depends on the filesystem and the hardware honouring it.
-- **Linux and Windows.** The primitives above are implemented for both, and the test suite passes
-  in CI on Linux but not yet on Windows. The engine's crash and performance verification was done
-  on macOS arm64, and execution on Linux and Windows is still an open release check.
+- **Every filesystem.** The tests that kill a process at each commit, import and collection boundary
+  pass in CI on Linux, macOS and Windows, on the filesystems those runners use. Performance has been
+  measured on macOS arm64 only.
 - **Network filesystems.** Locks and flushes over NFS, SMB and similar are not covered.
 - **Replication** and **transactions across tenants.** Each tenant commits on its own, on one
   machine.

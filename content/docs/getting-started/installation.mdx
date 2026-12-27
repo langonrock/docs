@@ -35,10 +35,11 @@ native adapter is compiled there; nothing is cross-compiled. Before it is publis
 that was just built stores a real bundle, reads its manifest back and runs a search. The adapter is
 embedded, so a release binary needs no compiler on your machine.
 
-<Callout type="warn" title="Windows is not verified">
-  The test suite runs in CI on Linux, macOS and Windows. It passes on Linux and macOS and does not
-  pass on Windows yet. Crash recovery is tested by killing processes, which says nothing about
-  power loss or about every filesystem's durability behaviour.
+<Callout title="What is tested where">
+  The test suite passes in CI on Linux, macOS and Windows, crash recovery included. Crash recovery is
+  tested by killing processes, which says nothing about power loss or about every filesystem's
+  durability behaviour. Unix sockets are for Linux and macOS; on Windows the daemon listens on
+  [loopback TCP](/docs/guides/connection-modes#windows-does-not-get-a-named-pipe).
 </Callout>
 
 ## From source

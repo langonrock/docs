@@ -145,8 +145,8 @@ precondition without a lost update.
 - **Opening got slower on Bun 1.4.2.** Opening a tenant measured 34 to 68 percent slower than the
   engine it replaced at 500 and 5,000 concepts, in a ten-pair capture. Searching, reading and
   editing got faster. See [Engine benchmarks](/docs/architecture/engine-benchmarks).
-- **Windows is not verified.** The test suite runs in CI on Linux, macOS and Windows. It passes on
-  Linux and macOS and does not pass on Windows yet.
+- **Measured on one machine.** The test suite passes in CI on Linux, macOS and Windows. The
+  performance numbers all come from macOS on Apple silicon.
 
 What a commit guarantees, and how each failure surfaces, is in [Durability and
 failures](/docs/database/durability).
