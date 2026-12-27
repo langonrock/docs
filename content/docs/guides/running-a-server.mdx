@@ -42,6 +42,30 @@ indexes, so no agent invocation pays a cold start.
 </Step>
 </Steps>
 
+## Stopping and restarting
+
+`SIGTERM` and `SIGINT` stop the daemon cleanly. It takes no new requests, answers the ones it
+accepted, for up to ten seconds, removes its socket and exits 0:
+
+```
+SIGTERM: finishing open requests, then stopping
+```
+
+A daemon that was killed cannot clean up, so its socket file stays. The next one replaces it, once a
+kernel lock on `<socket>.lock` proves that its owner is gone. It never takes a socket that something
+may still be using:
+
+| Message                                          | What it means                                             |
+| ------------------------------------------------ | --------------------------------------------------------- |
+| `another langonrock daemon already serves …`     | One is running on that socket                             |
+| `cannot listen on …: another program may use it` | A socket or file langonrock cannot prove is its own. If nothing listens there, delete it |
+
+The second one can appear once after an upgrade, because versions before 0.3.0 left their socket
+behind without that record. Leave the `.lock` file where it is.
+
+A supervisor can watch `GET /healthz`, which answers 200 without a token, or run
+[`langonrock ping`](/docs/guides/cli#ping).
+
 ## What the banner counts
 
 The last line reports how many tokens loaded and how many folders the daemon is watching:

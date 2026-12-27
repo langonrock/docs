@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "com.langonrock/langonrock",
   "title": "Lang on Rock",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A document database for agent knowledge, served over stdio: six tools by default, four to read and two that commit, plus transact, history and restore with --database-tools.",
   "websiteUrl": "https://langonrock.com",
   "repository": {
@@ -12,7 +12,7 @@
   "serverInfo": {
     "name": "com.langonrock/langonrock",
     "title": "Lang on Rock",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "transport": {
     "type": "stdio",
@@ -27,7 +27,7 @@
   "_meta": {
     "com.langonrock/deployment": {
       "note": "This server is run locally by the operator against their own store; langonrock.com hosts the documentation, not an MCP endpoint. It has no remote transport, so the `remotes` array is absent rather than empty.",
-      "connectionSchemes": ["okf", "okf+unix", "okf+http", "okf+https"],
+      "connectionSchemes": ["okf", "okf+unix", "okf+http", "okf+https", "langonrock"],
       "installation": "https://langonrock.com/docs/getting-started/installation"
     }
   }

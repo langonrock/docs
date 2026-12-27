@@ -32,6 +32,13 @@ claude mcp add langonrock -s project -- langonrock mcp "okf+unix:///tmp/okf.sock
 same knowledge to everyone who clones. That only works if the connection string resolves on their
 machines too, which in practice means a socket or a server rather than a path.
 
+For a server that needs a token, pass the connection string through the environment, so the token
+stays out of the command and out of the process list:
+
+```sh
+claude mcp add langonrock -e LANGONROCK_URL="langonrock://:$TOKEN@knowledge.example.com/acme" -- langonrock mcp
+```
+
 ## The six tools
 
 | Tool       | Input                                             | Output                                                         |
@@ -214,6 +221,9 @@ diagnostics go to stderr:
 ```
 langonrock mcp serving okf:///abs/path/to/data?tenant=acme over stdio
 ```
+
+A token in the connection string is printed as `***`. The server lives as long as its client: when
+its input ends, it answers the requests it already received and exits.
 
 A tool that throws returns its message as an error result rather than killing the connection, so a
 bad tenant or a missing store shows up in the client as a readable failure.

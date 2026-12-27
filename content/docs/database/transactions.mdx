@@ -214,9 +214,9 @@ so nobody can overtake it twice. That second pass checks every document hash aga
 
 A writer that finds the lock held by another process waits up to five seconds, counted from when it
 joined the queue, then fails with `BUSY` and `database busy: another process holds the lock`. Nothing
-was written, so it can be sent again. The operating system releases the lock when a process dies, so a crashed writer never
-wedges a tenant, and a paused one keeps it, so no other writer decides on its own that the first one
-is gone.
+was written, so it can be sent again. The operating system releases the lock when a process dies, so
+a crashed writer never wedges a tenant, and a paused one keeps it, so no other writer decides on its
+own that the first one is gone.
 
 Readers do not wait for writers. Each read pins one committed revision for its whole operation,
 so a search ranks and fetches bodies from the same revision even if a commit lands in between. The

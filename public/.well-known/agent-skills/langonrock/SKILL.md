@@ -19,12 +19,16 @@ claude mcp add langonrock -- langonrock mcp "okf:///abs/path/to/data?tenant=acme
 
 The connection string picks the backend, and the tool surface is identical across all of them:
 
-| Scheme       | Where the data is                                    |
-| ------------ | ---------------------------------------------------- |
-| `okf:`       | a directory on this machine, opened directly         |
-| `okf+unix:`  | a local daemon over a unix socket, indexes stay warm |
-| `okf+http:`  | a remote server, tenant resolved from the token      |
-| `okf+https:` | the same over TLS                                    |
+| Scheme        | Where the data is                                                          |
+| ------------- | -------------------------------------------------------------------------- |
+| `okf:`        | a directory on this machine, opened directly                               |
+| `okf+unix:`   | a local daemon over a unix socket, indexes stay warm                       |
+| `okf+http:`   | a remote server, tenant resolved from the token                            |
+| `okf+https:`  | the same over TLS                                                          |
+| `langonrock:` | a remote server as `langonrock://:token@host/tenant`, TLS except on loopback |
+
+Leave the connection string out and `langonrock mcp` reads `LANGONROCK_URL`, which keeps a token out
+of the registered command.
 
 Point it at a daemon rather than a path when several agent sessions share one machine — every
 invocation then reuses one process instead of paying cold start. Append `--database-tools` to the
@@ -115,7 +119,8 @@ To undo, read `history`, pick the revision to return to, and call `restore` with
 revision as `expectedRevision`; the first entry of `history` is the current one. Restore publishes
 the old state as a new revision and rewrites nothing.
 
-If an error says the commit outcome is indeterminate, the change may already be committed. Read
+If an error says the database is busy, nothing was written, so the same call can be sent again. If an
+error says the commit outcome is indeterminate, the change may already be committed. Read
 `history` before retrying, and never retry blindly.
 
 ## Checking for staleness

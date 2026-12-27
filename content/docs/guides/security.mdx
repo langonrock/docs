@@ -35,6 +35,19 @@ it, and leaves it at mode `600`.
 TOKEN=$(langonrock token --data ~/okf/data --tenant acme --write)
 ```
 
+## Handing it to a client
+
+A connection string on a command line ends up in the shell history and in the process list. Put it
+in the environment instead, and `query`, `ping`, `mcp`, `open()` and `connect()` pick it up:
+
+```sh
+export LANGONROCK_URL="langonrock://:$TOKEN@knowledge.example.com/acme"
+langonrock query manifest
+```
+
+langonrock hides the token in everything it prints about a connection. The MCP banner and the errors
+for a malformed string show `***` in its place.
+
 ## The file
 
 You can still write it by hand. A bare string is a read-only grant, and an object opts a token into
@@ -59,7 +72,8 @@ knowledge should not look identical to one that can read it.
 
 The tenant in the URL path is never trusted. The server resolves the tenant from the token and
 checks that the path agrees, so both shapes work and the path segment is convenience rather than
-authorization.
+authorization. The one route outside this is `/healthz`, which names no tenant and answers without a
+token.
 
 ```
 GET /v1/manifest            tenant comes from the token

@@ -12,6 +12,7 @@ okf:///var/data?tenant=acme            embedded, direct file access
 okf+unix:///tmp/okf.sock?tenant=acme   local daemon over a unix socket
 okf+http://host:7777?token=...         remote, tenant resolved from the token
 okf+https://host:7777?token=...        the same over tls
+langonrock://:token@host:7777/acme     the same, in the shape of a database url
 okf+npipe://./pipe/okf                 parsed, not implemented, see below
 ```
 
@@ -50,6 +51,9 @@ okf+unix:///tmp/okf.sock?tenant=acme
 This is usually what you want locally. The socket still speaks HTTP underneath, and it is the only
 transport allowed to run unauthenticated, because file permissions already decide who may connect.
 
+The client reaches a socket from Bun, and from Node 20.16 or newer. A runtime that can do neither,
+a browser for one, is told so with the code `UNSUPPORTED`.
+
 ## Remote
 
 ```
@@ -66,6 +70,64 @@ TLS](/docs/guides/security).
   `https://host/okf/` behind a reverse proxy is unreachable. Every request goes to `/v1/…` at the
   origin root. Mount it at the root, or rewrite the prefix in the proxy.
 </Callout>
+
+### As a database URL
+
+```
+langonrock://:9f3c1e…@knowledge.example.com/acme
+langonrock://:9f3c1e…@localhost:7777/acme
+```
+
+The same remote connection, written the way every other database writes one: the token where a
+password goes, the tenant as the path. The port defaults to 7777.
+
+The scheme decides about TLS so you do not have to. `localhost`, `127.0.0.1` and `[::1]` use plain
+HTTP, and every other host uses HTTPS. There is no switch for cleartext, because the token travels
+with each call; `okf+http://` is there if a private network needs it.
+
+There are no user names. `langonrock://token@host` is refused rather than sent without the token you
+thought you gave it.
+
+### Timeouts
+
+A remote call fails after 60 seconds with the code `TIMEOUT`. `timeout` in the query string changes
+that, in milliseconds, for a server or a socket:
+
+```
+okf+unix:///tmp/okf.sock?tenant=acme&timeout=5000
+langonrock://:9f3c1e…@knowledge.example.com/acme?timeout=0      waits forever
+```
+
+A timeout on a write does not mean the write failed. Read the document before sending it again.
+
+## From the environment
+
+Set `LANGONROCK_URL` and the connection string becomes optional. `open()`, `connect()`, and
+`langonrock query`, `ping` and `mcp` all read it when you pass nothing:
+
+```sh
+export LANGONROCK_URL='langonrock://:9f3c1e…@knowledge.example.com/acme'
+langonrock ping
+langonrock query search orders
+```
+
+An argument always wins over the variable. Besides saving typing, it keeps the token out of your
+shell history and out of the process list, where other local users may read it.
+
+## Checking a connection
+
+`ping()` in the library and `langonrock ping` on the command line ask whether the store answers and
+whether it accepts the token. The tenant does not have to exist yet.
+
+```sh
+langonrock ping "okf+unix:///tmp/okf.sock?tenant=acme"
+```
+
+```
+okf+unix:///tmp/okf.sock?tenant=acme accepts connections (1.2 ms)
+```
+
+It exits 1 when nothing answers, so a script or a supervisor can wait on it.
 
 ## The tenant belongs to the connection
 
@@ -117,17 +179,22 @@ okf+http://127.0.0.1:7777?token=...
 | A single script, a test, a one-off compile  | embedded                                |
 | Several agents on one machine               | `okf+unix:`, one warm process           |
 | An app that is not on Bun                   | `okf+unix:` or `okf+http:` with `langonrock/client` |
-| Another machine, or several                 | `okf+https:` with a token               |
+| Another machine, or several                 | `langonrock://` or `okf+https:` with a token |
 | Windows, locally                            | `okf+http://127.0.0.1` with a token     |
 
 ## Errors it will give you
 
 | Message                                        | Cause                                                     |
 | ---------------------------------------------- | --------------------------------------------------------- |
-| `invalid dsn "..."`                            | `new URL()` could not parse it                             |
-| `unsupported dsn scheme "..."`                 | Not one of the five schemes above                          |
+| `invalid dsn "..."`                            | `new URL()` could not parse it. A token in it is shown as `***` |
+| `no connection string: pass one or set LANGONROCK_URL` | Neither an argument nor the variable               |
+| `unsupported dsn scheme "..."`                 | Not one of the schemes above                               |
+| `langonrock has no user names`                 | The token is in the user position, before the colon        |
+| `langonrock:// needs a host`                   | `langonrock:///acme`; a directory is `okf://`              |
+| `timeout must be whole milliseconds`           | `timeout=1s`, or a negative number                         |
 | `embedded dsn needs ?tenant=`                  | An `okf://` string with no tenant                          |
 | `npipe transport is unavailable`               | `okf+npipe:`, with the loopback TCP fallback spelled out   |
 | `this client speaks HTTP only`                 | `okf://` passed to `langonrock/client`, which has no filesystem |
 | `invalid tenant id "..."`                      | Outside `[a-z0-9_-]`, or longer than 64 characters         |
-| `database connection is closed`                | A call on an embedded connection after `close()`           |
+| `cannot reach langonrock at ...`               | Nothing answered there, code `CONNECTION_FAILED`           |
+| `database connection is closed`                | A call after `close()`, embedded or remote                 |
