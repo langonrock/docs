@@ -29,11 +29,11 @@ okf://?tenant=acme                     the platform data directory
 An embedded connection string with no path means the default store, exactly as an absent `--data`
 does. The `tenant` parameter is required, since one store holds many tenants.
 
-<Callout type="warn" title="The path must be absolute">
-  The first segment after `//` is parsed as a host, so `okf://./data` opens `/data` and
-  `okf://data` silently opens the platform data directory. Neither complains. Write
-  `okf:///abs/path` with three slashes, or build the string from an absolute path, as
-  `okf://$PWD/data` does.
+<Callout type="warn" title="Three slashes, then an absolute path">
+  With two slashes, the first part of a path is a host name, so `okf://./data` and `okf://data` are
+  refused, and so is `okf+unix://tmp/okf.sock`. Before 0.3.1 they opened another directory without a
+  warning. Write `okf:///abs/path`, or build the string from an absolute path, as `okf://$PWD/data`
+  does.
 </Callout>
 
 Each embedded connection caches readers and search indexes for the tenants it has used, so repeated
@@ -189,6 +189,7 @@ okf+http://127.0.0.1:7777?token=...
 | `invalid dsn "..."`                            | `new URL()` could not parse it. A token in it is shown as `***` |
 | `no connection string: pass one or set LANGONROCK_URL` | Neither an argument nor the variable               |
 | `unsupported dsn scheme "..."`                 | Not one of the schemes above                               |
+| `"okf://./data" names a host, not a path`      | Two slashes before a path. Write three and an absolute path |
 | `langonrock has no user names`                 | The token is in the user position, before the colon        |
 | `langonrock:// needs a host`                   | `langonrock:///acme`; a directory is `okf://`              |
 | `timeout must be whole milliseconds`           | `timeout=1s`, or a negative number                         |

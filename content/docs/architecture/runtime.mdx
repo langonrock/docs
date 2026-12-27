@@ -105,9 +105,10 @@ migrates anything.
 ## Building and releasing
 
 A tag matching `v*` builds six binaries, each on a runner of its own operating system and
-architecture, checksums them into `SHA256SUMS`, and publishes a GitHub Release. The release refuses
-to run when the tag disagrees with `package.json`, which is the cheapest guard against publishing a
-binary whose `--version` lies.
+architecture, and packs two npm tarballs, one of them with the adapters those runners compiled. It
+checksums everything into `SHA256SUMS` and publishes a GitHub Release. The release refuses to run when
+the tag disagrees with `package.json`, which is the cheapest guard against publishing a binary whose
+`--version` lies.
 
 | Target                | Runner             |
 | --------------------- | ------------------ |
@@ -129,7 +130,7 @@ The CLI compiles with `bun build --compile --bytecode --format=esm`, which keeps
 `await` and skips parsing at startup.
 
 Every runner checks its own work. Before building, it compiles a small executable that embeds the
-adapter, checks on macOS that `codesign --verify --strict` accepts it as built, and runs it. After
+adapter, checks on macOS that `codesign --verify --strict` accepts it, and runs it. After
 building, it stores a real bundle with the new binary and reads it back, so a binary that launches
 but cannot compile or read a snapshot fails there instead of in someone's install.
 
@@ -149,8 +150,10 @@ sends SIGKILL before any code executes, so a broken signature looks like a progr
 output and exits 137. That is why the native smoke check verifies the signature on macOS rather
 than trusting it.
 
-The release binaries carry only the ad-hoc signature `bun build --compile` writes, with no
-Developer ID. That is enough for the kernel to run them, and not enough for Gatekeeper to accept one
+The check earned its place in 0.3.0. On an Intel Mac, Bun 1.4.2 appends the program to its own
+executable and keeps the old signature, which no longer matches. The build signs that one again.
+
+The release binaries carry only an ad-hoc signature, with no Developer ID. That is enough for the kernel to run them, and not enough for Gatekeeper to accept one
 downloaded through a browser. `install.sh` does not go through the browser, which is the reason to
 prefer it over clicking a release asset.
 
@@ -269,7 +272,7 @@ Performance is a separate question. Acceptance is still open, on numbers from on
 
 ## References
 
-- [Bun single-file executables](https://bun.com/docs/bundler/executables)
+- [Bun single-file executables](https://bun.com/docs/bundler)
 - [Bun.mmap API reference](https://bun.com/reference/bun/mmap)
 - [Node-API](https://nodejs.org/api/n-api.html)
 - [Apple fsync and F_FULLFSYNC](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fsync.2.html)
