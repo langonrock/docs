@@ -55,7 +55,7 @@ Markdown, and becomes visible all at once. A batch with one conflicting change p
 
 **Every change names the version it replaces.** Replacing or deleting a document requires the
 sha256 of the version you read, and leaving it out asserts that the document is new. Two writers
-cannot silently overwrite each other.
+cannot silently overwrite each other, and writers that touch different documents all commit.
 
 **History you can restore.** Each commit is a revision. History pages newest first, and restore
 publishes an older revision's complete source as a new commit, guarded by the revision you expect

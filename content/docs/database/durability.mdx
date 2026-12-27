@@ -16,8 +16,9 @@ which revision is committed. Replacing it is the commit.
 
 - The candidate snapshot, source archive and revision descriptor are prepared in a private
   `staging/` directory, outside any lock. Readers never see staging.
-- The writer takes the tenant's `writer.lock`, re-reads `HEAD`, and checks the base revision and
-  every precondition again.
+- The writer takes the tenant's `writer.lock` and re-reads `HEAD`. If another process committed in the
+  meantime, it prepares the change again on that revision, checking every document hash again. A
+  changed document or `expectedRevision` is refused.
 - Each artifact is written, flushed, renamed to its content-addressed name, and its directory
   flushed. An artifact that already exists is checked against the new bytes and reused; one that
   differs is reported as corruption rather than overwritten.

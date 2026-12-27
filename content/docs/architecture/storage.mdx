@@ -135,13 +135,14 @@ and backups](/docs/database/maintenance).
 
 ## How a commit becomes visible
 
-Preparation happens outside any lock: the candidate snapshot, source archive and revision record
+Commits to one tenant take turns inside a process. Preparation normally happens outside any lock: the candidate snapshot, source archive and revision record
 are built in a private directory under `staging/`, and a commit that leaves bodies unchanged copies
 their compressed bytes rather than compressing them again.
 
-Then the writer takes `writer.lock` and re-reads `HEAD`. If the base revision or any document hash
-it depends on changed, the commit is refused and nothing is published. Otherwise each artifact is
-written, synced and renamed to its digest name, and its directory is synced. A file that already
+Then the writer takes `writer.lock` and re-reads `HEAD`. If another process committed in between, the
+candidate is prepared again on that revision under the lock, which checks every document hash again.
+A changed document or `expectedRevision` is refused and nothing is published. Otherwise each artifact
+is written, synced and renamed to its digest name, and its directory is synced. A file that already
 exists under that name is hashed and reused only if its bytes match. The new `HEAD` is written with
 an ordering barrier, atomically replaces the old one, and is flushed before the call returns.
 
