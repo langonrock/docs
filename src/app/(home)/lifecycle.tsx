@@ -10,7 +10,7 @@ const modes = [
     dsn: 'okf+unix:///tmp/okf.sock?tenant=acme',
     body: 'Local daemon, warm indexes, no cold start.',
   },
-  { dsn: 'okf+https://host:7777?token=…', body: 'Remote, tenant resolved from the token.' },
+  { dsn: 'langonrock://:token@host/acme', body: 'Remote over TLS, with a token.' },
 ];
 
 function Command({ value }: { value: string }) {
